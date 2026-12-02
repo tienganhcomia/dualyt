@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LMS Dual-Subtitle YouTube Lesson Player (EN + VI)</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Lexend, Be Vietnam Pro & Nunito for crisp bilingual & classroom readability -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Lexend:wght@400;500;600;700;800&family=Nunito:wght@500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Font Awesome Icons -->
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+  />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Lexend"', '"Be Vietnam Pro"', 'sans-serif'],
+            sans: ['"Be Vietnam Pro"', '"Nunito"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#EEF2FF',
+              100: '#E0E7FF',
+              500: '#4F46E5',
+              600: '#4338CA',
+              700: '#3730A3',
+            },
+            accent: {
+              400: '#FBBF24',
+              500: '#F59E0B',
+              600: '#D97706',
+            },
+            slatex: {
+              850: '#151E2E',
+              900: '#0F172A',
+              950: '#090E1A',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: "Be Vietnam Pro", "Nunito", sans-serif;
+      background-color: #F4F6FB;
+      color: #0F172A;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: "Lexend", "Be Vietnam Pro", sans-serif;
+    }
+
+    /* High-contrast subtitle pill styling over video */
+    .subtitle-backdrop {
+      background: rgba(9, 14, 26, 0.84);
+      backdrop-filter: blur(8px);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.75);
+    }
+
+    /* Custom scrollbar for transcript and cue editors */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #E2E8F0;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94A3B8;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #64748B;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+  <!-- ===================================================================== -->
+  <!-- 1. TOP LMS LESSON HEADER BAR                                          -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+
+      <!-- Left: LMS Badge, Editable Lesson Title & Student Progress -->
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4 min-w-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm shrink-0">
+            <i class="fa-solid fa-graduation-cap text-base"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-brand-100 text-brand-700">
+                LMS Lesson Studio
+              </span>
+              <span class="text-xs font-semibold text-slate-500 hidden sm:inline">EN • VI Dual Subtitles</span>
+            </div>
+            <input
+              id="lessonTitleInput"
+              type="text"
+              value="Lesson 4: Daily Routines & Time Management"
+              oninput="handleLessonTitleChange(this.value)"
+              aria-label="Lesson Title"
+              class="mt-0.5 w-full sm:w-72 md:w-80 font-display text-sm sm:text-base font-bold text-slate-900 bg-transparent hover:bg-slate-100 focus:bg-brand-50 focus:outline-none focus:ring-2 focus:ring-brand-500 rounded-lg px-1.5 py-0.5 -ml-1.5 transition truncate"
+              title="Click to edit lesson title"
+            />
+          </div>
+        </div>
+
+        <!-- Student Watch & Subtitle Progress Indicator -->
+        <div class="flex items-center gap-3 bg-slate-100 border border-slate-200/90 rounded-2xl px-3 py-1.5 shrink-0">
+          <div class="flex flex-col min-w-[125px]">
+            <div class="flex items-center justify-between text-[11px] font-bold text-slate-700 mb-1">
+              <span>Lesson Progress</span>
+              <span id="progressPercentText" class="text-brand-700 font-extrabold">0%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+              <div
+                id="progressBarFill"
+                class="h-full bg-gradient-to-r from-brand-500 to-emerald-500 rounded-full transition-all duration-300"
+                style="width: 0%"
+              ></div>
+            </div>
+          </div>
+          <span
+            id="completionBadge"
+            class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300 whitespace-nowrap"
+          >
+            In Progress
+          </span>
+        </div>
+      </div>
+
+      <!-- Right: YouTube URL / Video ID Switcher + Cue Editor Button -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center flex-1 sm:flex-initial bg-slate-100 border border-slate-300 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20 rounded-xl overflow-hidden">
+          <span class="pl-3 pr-1.5 text-rose-600 text-sm">
+            <i class="fa-brands fa-youtube"></i>
+          </span>
+          <input
+            id="youtubeUrlInput"
+            type="text"
+            placeholder="Paste YouTube URL or Video ID..."
+            onkeydown="if(event.key==='Enter') loadYouTubeFromInput()"
+            class="w-full sm:w-52 md:w-64 bg-transparent py-2 pr-2 text-xs sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none"
+          />
+          <button
+            onclick="loadYouTubeFromInput()"
+            class="px-3.5 py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-bold transition cursor-pointer shrink-0"
+          >
+            Load Video
+          </button>
+        </div>
+
+        <button
+          onclick="openCueEditorModal()"
+          class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs sm:text-sm font-extrabold shadow-xs transition flex items-center gap-1.5 cursor-pointer shrink-0"
+          title="Load, paste, or edit WebVTT / SRT / JSON bilingual subtitle cues"
+        >
+          <i class="fa-solid fa-closed-captioning"></i>
+          <span>Add / Edit Cues</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN WORKSPACE: VIDEO PLAYER + DUAL OVERLAY + SUBTITLE CONTROLS + PANEL -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- Status / Feedback Banner -->
+    <div
+      id="statusBanner"
+      class="hidden px-4 py-2.5 rounded-2xl bg-brand-50 border border-brand-200 text-brand-900 text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 shadow-2xs"
+    >
+      <div class="flex items-center gap-2">
+        <i class="fa-solid fa-circle-info text-brand-600"></i>
+        <span id="statusBannerText"></span>
+      </div>
+      <button onclick="hideBanner()" class="text-brand-700 hover:text-brand-950 font-bold cursor-pointer">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <!-- TOP GRID: VIDEO STAGE (LEFT/MAIN) + SUBTITLE & CLASSROOM DECK (RIGHT/BELOW) -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+
+      <!-- VIDEO PLAYER + DUAL-SUBTITLE OVERLAY COLUMN -->
+      <section class="xl:col-span-8 space-y-3">
+        <div class="relative w-full aspect-video rounded-2xl overflow-hidden bg-slatex-950 shadow-lg border border-slate-800">
+          <!-- YouTube IFrame Target -->
+          <div id="ytPlayerContainer" class="w-full h-full"></div>
+
+          <!-- Dual-Subtitle Overlay Bar over Video -->
+          <div
+            id="videoSubtitleOverlay"
+            class="pointer-events-none absolute inset-x-0 bottom-3 sm:bottom-5 px-3 sm:px-8 flex flex-col items-center justify-end z-10 transition-opacity duration-200"
+          >
+            <div
+              id="overlayBubble"
+              class="hidden max-w-3xl w-fit px-4 py-2 sm:px-5 sm:py-2.5 rounded-2xl subtitle-backdrop border border-white/15 text-center shadow-xl space-y-1"
+            >
+              <p
+                id="overlayEnText"
+                class="hidden text-sm sm:text-lg md:text-xl font-bold text-white leading-snug tracking-wide"
+              ></p>
+              <p
+                id="overlayViText"
+                class="hidden text-xs sm:text-base md:text-[17px] font-semibold text-amber-300 leading-snug"
+              ></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Classroom Playback & Subtitle Toggle Bar -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-2xs flex flex-wrap items-center justify-between gap-3">
+
+          <!-- Left: Subtitle Language Toggles (EN + VI) -->
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mr-1">
+              Subtitles:
+            </span>
+
+            <!-- English Toggle Button -->
+            <button
+              id="toggleEnBtn"
+              onclick="toggleEnglishSubtitles()"
+              aria-pressed="true"
+              class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border transition flex items-center gap-1.5 cursor-pointer bg-brand-600 text-white border-brand-600 shadow-2xs"
+            >
+              <i id="toggleEnIcon" class="fa-solid fa-check-circle"></i>
+              <span>English (EN)</span>
+            </button>
+
+            <!-- Vietnamese Toggle Button -->
+            <button
+              id="toggleViBtn"
+              onclick="toggleVietnameseSubtitles()"
+              aria-pressed="true"
+              class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border transition flex items-center gap-1.5 cursor-pointer bg-amber-500 text-slate-950 border-amber-500 shadow-2xs"
+            >
+              <i id="toggleViIcon" class="fa-solid fa-check-circle"></i>
+              <span>Tiếng Việt (VI)</span>
+            </button>
+
+            <!-- Quick Preset Pill -->
+            <span
+              id="subtitleModeLabel"
+              class="ml-0.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200"
+            >
+              Mode: Both EN + VI
+            </span>
+          </div>
+
+          <!-- Right: Replay Line, Auto-Scroll & Playback Speed -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              onclick="replayCurrentCue()"
+              class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-bold border border-slate-200 transition flex items-center gap-1.5 cursor-pointer"
+              title="Replay the active subtitle line from its start timestamp"
+            >
+              <i class="fa-solid fa-rotate-left text-brand-600"></i>
+              <span>Replay Line</span>
+            </button>
+
+            <!-- Playback Speed Selector -->
+            <div class="flex items-center bg-slate-100 border border-slate-200 rounded-xl p-0.5">
+              <span class="text-[11px] font-bold text-slate-500 pl-2 pr-1">Speed:</span>
+              <button onclick="changePlaybackRate(0.75)" data-speed="0.75" class="speed-pill px-2 py-1 rounded-lg text-xs font-bold text-slate-600 hover:bg-white transition cursor-pointer">0.75x</button>
+              <button onclick="changePlaybackRate(1)" data-speed="1" class="speed-pill px-2 py-1 rounded-lg text-xs font-extrabold bg-white text-brand-700 shadow-2xs transition cursor-pointer">1x</button>
+              <button onclick="changePlaybackRate(1.25)" data-speed="1.25" class="speed-pill px-2 py-1 rounded-lg text-xs font-bold text-slate-600 hover:bg-white transition cursor-pointer">1.25x</button>
+              <button onclick="changePlaybackRate(1.5)" data-speed="1.5" class="speed-pill px-2 py-1 rounded-lg text-xs font-bold text-slate-600 hover:bg-white transition cursor-pointer">1.5x</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- INTERACTIVE SYNCED TRANSCRIPT / SUBTITLE PANEL -->
+      <aside class="xl:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-2xs flex flex-col overflow-hidden xl:h-[545px]">
+        <!-- Transcript Header -->
+        <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/90 flex items-center justify-between gap-2">
+          <div>
+            <h2 class="font-display text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
+              <i class="fa-solid fa-align-left text-brand-600"></i>
+              <span>Synced Lesson Transcript</span>
+            </h2>
+            <p class="text-xs text-slate-500">
+              <span id="cueCountLabel">8 cues</span> • Click any cue to jump to timestamp
+            </p>
+          </div>
+
+          <button
+            id="autoScrollBtn"
+            onclick="toggleAutoScroll()"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-brand-100 text-brand-800 border border-brand-200 hover:bg-brand-200 transition flex items-center gap-1 cursor-pointer"
+            title="Automatically scroll transcript to active subtitle"
+          >
+            <i class="fa-solid fa-arrows-down-to-line"></i>
+            <span id="autoScrollLabel">Auto-Scroll: ON</span>
+          </button>
+        </div>
+
+        <!-- Current Time & Active Cue Readout -->
+        <div class="px-4 py-2 bg-brand-50/70 border-b border-brand-100 flex items-center justify-between text-xs font-bold text-brand-900">
+          <span>
+            <i class="fa-regular fa-clock mr-1 text-brand-600"></i>
+            Playhead: <span id="currentTimeReadout" class="font-mono">00:00.0</span>
+          </span>
+          <span id="activeCueBadge" class="px-2 py-0.5 rounded-md bg-brand-600 text-white text-[11px]">
+            Cue #—
+          </span>
+        </div>
+
+        <!-- Scrollable List of Subtitle Cues -->
+        <div id="transcriptList" class="flex-1 overflow-y-auto p-3 space-y-2.5">
+          <!-- Cue items rendered dynamically by JS -->
+        </div>
+      </aside>
+
+    </div>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- ADD / EDIT CUES MODAL (WEBVTT / SRT / JSON)                           -->
+  <!-- ===================================================================== -->
+  <div
+    id="cueEditorModal"
+    class="fixed inset-0 z-50 hidden bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
+  >
+    <div class="bg-white w-full max-w-4xl max-h-[90vh] rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+
+      <!-- Modal Header -->
+      <div class="px-5 py-4 bg-brand-700 text-white flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
+            <i class="fa-solid fa-file-lines text-amber-300"></i>
+          </div>
+          <div>
+            <h2 class="font-display text-base sm:text-lg font-bold leading-tight">
+              Load, Paste & Edit Bilingual Subtitle Cues
+            </h2>
+            <p class="text-xs text-brand-100">
+              Supports WebVTT (.vtt), SRT (.srt), or JSON (<code class="text-amber-200">{ start, end, en, vi }</code>) • Separate EN and VI lines with <code class="text-amber-200">||</code> or a newline
+            </p>
+          </div>
+        </div>
+        <button
+          onclick="closeCueEditorModal()"
+          class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition cursor-pointer"
+        >
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1">
+
+        <!-- Format Helpers & File Upload -->
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200">
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              onclick="insertFormatTemplate('srt')"
+              class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-xs font-bold text-slate-700 transition cursor-pointer"
+            >
+              Insert SRT Sample
+            </button>
+            <button
+              onclick="insertFormatTemplate('vtt')"
+              class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-xs font-bold text-slate-700 transition cursor-pointer"
+            >
+              Insert WebVTT Sample
+            </button>
+            <button
+              onclick="insertFormatTemplate('json')"
+              class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-xs font-bold text-slate-700 transition cursor-pointer"
+            >
+              Insert JSON Sample
+            </button>
+          </div>
+
+          <label class="px-3 py-1.5 rounded-xl bg-brand-50 hover:bg-brand-100 border border-brand-200 text-xs font-extrabold text-brand-700 transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-upload"></i>
+            <span>Upload .srt / .vtt / .json</span>
+            <input
+              type="file"
+              accept=".srt,.vtt,.json,.txt"
+              onchange="handleSubtitleFileUpload(event)"
+              class="hidden"
+            />
+          </label>
+        </div>
+
+        <!-- Textarea for Pasting / Editing Cues -->
+        <div>
+          <label for="cueEditorTextarea" class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">
+            Subtitle Cue Content (WebVTT / SRT / JSON)
+          </label>
+          <textarea
+            id="cueEditorTextarea"
+            rows="13"
+            spellcheck="false"
+            class="w-full rounded-2xl border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 p-3.5 font-mono text-xs sm:text-sm text-slate-800 bg-slate-50/60 focus:bg-white focus:outline-none leading-relaxed"
+          ></textarea>
+        </div>
+
+        <!-- Parsing Error Message inside Modal -->
+        <div
+          id="cueEditorError"
+          class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm font-semibold"
+        ></div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <button
+          onclick="resetToDefaultLesson()"
+          class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-xs sm:text-sm font-bold text-slate-700 transition cursor-pointer"
+        >
+          Reset Default Sample
+        </button>
+
+        <div class="flex items-center gap-2">
+          <button
+            onclick="closeCueEditorModal()"
+            class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs sm:text-sm font-bold transition cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            onclick="applyEditedCues()"
+            class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition flex items-center gap-1.5 cursor-pointer"
+          >
+            <i class="fa-solid fa-check"></i>
+            <span>Apply Cues to Lesson</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION JAVASCRIPT                                                  -->
+  <!-- ===================================================================== -->
+  <script>
+    // -----------------------------------------------------------------------
+    // 1. DEFAULT SAMPLE LESSON & BILINGUAL CUES
+    // -----------------------------------------------------------------------
+    const DEFAULT_VIDEO_ID = "dQw4w9WgXcQ";
+    const DEFAULT_LESSON_TITLE = "Lesson 4: Daily Routines & Time Management";
+
+    const DEFAULT_CUES = [
+      {
+        start: 0,
+        end: 5,
+        en: "Welcome back to class! Today we are practicing English listening with daily routine vocabulary.",
+        vi: "Chào mừng các em quay lại lớp học! Hôm nay chúng ta luyện nghe tiếng Anh với từ vựng về thói quen hằng ngày."
+      },
+      {
+        start: 5,
+        end: 10,
+        en: "I usually wake up at six thirty in the morning and drink a glass of warm water.",
+        vi: "Thường thì tôi thức dậy lúc 6 giờ 30 sáng và uống một ly nước ấm."
+      },
+      {
+        start: 10,
+        end: 16,
+        en: "Before leaving home, I review my lesson notes for ten minutes so I feel confident.",
+        vi: "Trước khi ra khỏi nhà, tôi ôn lại ghi chú bài học trong mười phút để cảm thấy tự tin hơn."
+      },
+      {
+        start: 16,
+        end: 22,
+        en: "Notice how 'put off' means to delay a task until later—try not to put off your homework!",
+        vi: "Hãy chú ý cụm từ 'put off' có nghĩa là trì hoãn một việc sang lúc khác—đừng trì hoãn bài tập về nhà nhé!"
+      },
+      {
+        start: 22,
+        end: 28,
+        en: "In the afternoon, students join group discussions and practice speaking in complete sentences.",
+        vi: "Vào buổi chiều, học sinh tham gia thảo luận nhóm và luyện nói bằng các câu hoàn chỉnh."
+      },
+      {
+        start: 28,
+        end: 34,
+        en: "When you listen to a new phrase, pause for a moment and repeat it out loud.",
+        vi: "Khi nghe thấy một cụm từ mới, hãy tạm dừng một chút và lặp lại thật to thành tiếng."
+      },
+      {
+        start: 34,
+        end: 40,
+        en: "Small consistent habits every day build strong fluency over time.",
+        vi: "Những thói quen nhỏ nhưng đều đặn mỗi ngày sẽ tạo nên sự lưu loát vững chắc theo thời gian."
+      },
+      {
+        start: 40,
+        end: 46,
+        en: "Great job following along! Click any line in the transcript to replay and master the pronunciation.",
+        vi: "Làm tốt lắm vì đã theo dõi! Hãy nhấp vào bất kỳ dòng nào trong bản chép lời để nghe lại và luyện phát âm."
+      }
+    ];
+
+    // -----------------------------------------------------------------------
+    // 2. APPLICATION STATE
+    // -----------------------------------------------------------------------
+    let currentVideoId = DEFAULT_VIDEO_ID;
+    let cues = DEFAULT_CUES.map((c, idx) => ({ ...c, id: idx + 1 }));
+    let showEnglish = true;
+    let showVietnamese = true;
+    let autoScrollEnabled = true;
+    let activeCueIndex = -1;
+    let playbackSpeed = 1;
+    let maxWatchedSeconds = 0;
+    let estimatedDuration = 46;
+
+    // YouTube IFrame Player reference & polling interval
+    let ytPlayer = null;
+    let ytApiReady = false;
+    let pollTimerId = null;
+
+    // -----------------------------------------------------------------------
+    // 3. YOUTUBE URL / VIDEO ID PARSER & PLAYER INTEGRATION
+    // -----------------------------------------------------------------------
+    function extractYouTubeId(input) {
+      if (!input) return null;
+      const trimmed = input.trim();
+
+      // Direct 11-character YouTube video ID
+      if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) {
+        return trimmed;
+      }
+
+      try {
+        const url = new URL(trimmed.startsWith("http") ? trimmed : `https://${trimmed}`);
+        if (url.hostname.includes("youtu.be")) {
+          const id = url.pathname.replace(/^\/+/, "").split("/")[0];
+          return /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
+        }
+        if (url.hostname.includes("youtube.com") || url.hostname.includes("youtube-nocookie.com")) {
+          const vParam = url.searchParams.get("v");
+          if (vParam && /^[a-zA-Z0-9_-]{11}$/.test(vParam)) return vParam;
+
+          const parts = url.pathname.split("/").filter(Boolean);
+          const embedIdx = parts.findIndex((p) => ["embed", "v", "shorts", "live"].includes(p));
+          if (embedIdx !== -1 && parts[embedIdx + 1] && /^[a-zA-Z0-9_-]{11}$/.test(parts[embedIdx + 1])) {
+            return parts[embedIdx + 1];
+          }
+        }
+      } catch (_) {
+        // Fallback regex match if URL constructor fails
+        const match = trimmed.match(/(?:v=|\/|be\/|embed\/|shorts\/)([a-zA-Z0-9_-]{11})/);
+        if (match && match[1]) return match[1];
+      }
+      return null;
+    }
+
+    function loadYouTubeFromInput() {
+      const inputEl = document.getElementById("youtubeUrlInput");
+      const raw = inputEl.value.trim();
+      if (!raw) {
+        showBanner("Please enter a YouTube URL or 11-character Video ID.", "warning");
+        return;
+      }
+
+      const extractedId = extractYouTubeId(raw);
+      if (!extractedId) {
+        showBanner("Could not recognize that YouTube URL or Video ID. Please check and try again.", "warning");
+        return;
+      }
+
+      loadYouTubeVideo(extractedId);
+      showBanner(`Loaded YouTube video ID: ${extractedId}`, "info");
+    }
+
+    function loadYouTubeVideo(videoId) {
+      currentVideoId = videoId;
+      maxWatchedSeconds = 0;
+      activeCueIndex = -1;
+      updateProgressUI(0);
+      renderTranscript();
+      updateOverlaySubtitle(null);
+
+      if (ytPlayer && typeof ytPlayer.loadVideoById === "function") {
+        ytPlayer.loadVideoById(videoId);
+        ytPlayer.setPlaybackRate(playbackSpeed);
+      } else if (ytApiReady) {
+        createYouTubePlayer(videoId);
+      }
+    }
+
+    function createYouTubePlayer(videoId) {
+      if (ytPlayer && typeof ytPlayer.destroy === "function") {
+        ytPlayer.destroy();
+      }
+      ytPlayer = new YT.Player("ytPlayerContainer", {
+        height: "100%",
+        width: "100%",
+        videoId: videoId,
+        playerVars: {
+          rel: 0,
+          modestbranding: 1,
+          playsinline: 1,
+          cc_load_policy: 0 // We render custom toggleable EN/VI dual subtitles
+        },
+        events: {
+          onReady: onPlayerReady,
+          onStateChange: onPlayerStateChange
+        }
+      });
+    }
+
+    // Called automatically by YouTube IFrame API script
+    window.onYouTubeIframeAPIReady = function () {
+      ytApiReady = true;
+      createYouTubePlayer(currentVideoId);
+    };
+
+    function onPlayerReady() {
+      if (ytPlayer && typeof ytPlayer.setPlaybackRate === "function") {
+        ytPlayer.setPlaybackRate(playbackSpeed);
+      }
+      startTimePolling();
+    }
+
+    function onPlayerStateChange(event) {
+      if (event.data === YT.PlayerState.PLAYING) {
+        startTimePolling();
+      }
+      // Sync time immediately on play, pause, or seek
+      syncWithCurrentTime();
+    }
+
+    function startTimePolling() {
+      if (pollTimerId) clearInterval(pollTimerId);
+      pollTimerId = setInterval(syncWithCurrentTime, 120);
+    }
+
+    function syncWithCurrentTime() {
+      if (!ytPlayer || typeof ytPlayer.getCurrentTime !== "function") return;
+      const now = ytPlayer.getCurrentTime();
+      if (typeof now !== "number" || Number.isNaN(now)) return;
+
+      document.getElementById("currentTimeReadout").textContent = formatTimestamp(now, true);
+
+      // Update student progress based on furthest watched time or cue coverage
+      const duration =
+        typeof ytPlayer.getDuration === "function" && ytPlayer.getDuration() > 0
+          ? ytPlayer.getDuration()
+          : Math.max(estimatedDuration, cues.length ? cues[cues.length - 1].end : 46);
+
+      if (now > maxWatchedSeconds) {
+        maxWatchedSeconds = now;
+      }
+      const pct = Math.min(100, Math.round((maxWatchedSeconds / duration) * 100));
+      updateProgressUI(pct);
+
+      // Find active subtitle cue at current playhead time
+      const matchedIdx = cues.findIndex((c) => now >= c.start && now <= c.end);
+      if (matchedIdx !== activeCueIndex) {
+        activeCueIndex = matchedIdx;
+        highlightActiveCueInTranscript(matchedIdx);
+      }
+
+      const activeCue = matchedIdx >= 0 ? cues[matchedIdx] : null;
+      updateOverlaySubtitle(activeCue);
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. CLASSROOM ACTIONS: SEEK, REPLAY LINE, SPEED & PROGRESS
+    // -----------------------------------------------------------------------
+    function seekToTimestamp(seconds) {
+      if (ytPlayer && typeof ytPlayer.seekTo === "function") {
+        ytPlayer.seekTo(seconds, true);
+        if (typeof ytPlayer.playVideo === "function") {
+          ytPlayer.playVideo();
+        }
+        syncWithCurrentTime();
+      } else {
+        showBanner("YouTube player is still initializing—please wait a second and try again.", "info");
+      }
+    }
+
+    function replayCurrentCue() {
+      let targetCue = activeCueIndex >= 0 ? cues[activeCueIndex] : null;
+
+      if (!targetCue && cues.length > 0 && ytPlayer && typeof ytPlayer.getCurrentTime === "function") {
+        const now = ytPlayer.getCurrentTime();
+        // Find most recent cue prior to current playhead
+        for (let i = cues.length - 1; i >= 0; i--) {
+          if (cues[i].start <= now) {
+            targetCue = cues[i];
+            break;
+          }
+        }
+        if (!targetCue) targetCue = cues[0];
+      }
+
+      if (targetCue) {
+        seekToTimestamp(targetCue.start);
+      }
+    }
+
+    function changePlaybackRate(rate) {
+      playbackSpeed = rate;
+      if (ytPlayer && typeof ytPlayer.setPlaybackRate === "function") {
+        ytPlayer.setPlaybackRate(rate);
+      }
+      document.querySelectorAll(".speed-pill").forEach((btn) => {
+        const val = parseFloat(btn.getAttribute("data-speed"));
+        if (val === rate) {
+          btn.classList.add("bg-white", "text-brand-700", "font-extrabold", "shadow-2xs");
+          btn.classList.remove("text-slate-600", "font-bold");
+        } else {
+          btn.classList.remove("bg-white", "text-brand-700", "font-extrabold", "shadow-2xs");
+          btn.classList.add("text-slate-600", "font-bold");
+        }
+      });
+    }
+
+    function handleLessonTitleChange(newTitle) {
+      document.title = `${newTitle || "LMS Lesson"} — Dual-Subtitle Player`;
+    }
+
+    function updateProgressUI(percent) {
+      document.getElementById("progressPercentText").textContent = `${percent}%`;
+      document.getElementById("progressBarFill").style.width = `${percent}%`;
+
+      const badge = document.getElementById("completionBadge");
+      if (percent >= 90) {
+        badge.textContent = "Completed";
+        badge.className =
+          "px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300 whitespace-nowrap";
+      } else if (percent > 0) {
+        badge.textContent = "In Progress";
+        badge.className =
+          "px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-brand-100 text-brand-800 border border-brand-200 whitespace-nowrap";
+      } else {
+        badge.textContent = "Not Started";
+        badge.className =
+          "px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-slate-200 text-slate-700 border border-slate-300 whitespace-nowrap";
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. DUAL SUBTITLE TOGGLES (BOTH / EN ONLY / VI ONLY / NEITHER)
+    // -----------------------------------------------------------------------
+    function toggleEnglishSubtitles() {
+      showEnglish = !showEnglish;
+      refreshSubtitleToggleButtons();
+      renderTranscript();
+      const currentCue = activeCueIndex >= 0 ? cues[activeCueIndex] : null;
+      updateOverlaySubtitle(currentCue);
+    }
+
+    function toggleVietnameseSubtitles() {
+      showVietnamese = !showVietnamese;
+      refreshSubtitleToggleButtons();
+      renderTranscript();
+      const currentCue = activeCueIndex >= 0 ? cues[activeCueIndex] : null;
+      updateOverlaySubtitle(currentCue);
+    }
+
+    function refreshSubtitleToggleButtons() {
+      const enBtn = document.getElementById("toggleEnBtn");
+      const enIcon = document.getElementById("toggleEnIcon");
+      const viBtn = document.getElementById("toggleViBtn");
+      const viIcon = document.getElementById("toggleViIcon");
+      const modeLabel = document.getElementById("subtitleModeLabel");
+
+      enBtn.setAttribute("aria-pressed", String(showEnglish));
+      viBtn.setAttribute("aria-pressed", String(showVietnamese));
+
+      if (showEnglish) {
+        enBtn.className =
+          "px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border transition flex items-center gap-1.5 cursor-pointer bg-brand-600 text-white border-brand-600 shadow-2xs";
+        enIcon.className = "fa-solid fa-check-circle";
+      } else {
+        enBtn.className =
+          "px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border transition flex items-center gap-1.5 cursor-pointer bg-slate-100 text-slate-500 border-slate-300 hover:bg-slate-200";
+        enIcon.className = "fa-regular fa-circle";
+      }
+
+      if (showVietnamese) {
+        viBtn.className =
+          "px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border transition flex items-center gap-1.5 cursor-pointer bg-amber-500 text-slate-950 border-amber-500 shadow-2xs";
+        viIcon.className = "fa-solid fa-check-circle";
+      } else {
+        viBtn.className =
+          "px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border transition flex items-center gap-1.5 cursor-pointer bg-slate-100 text-slate-500 border-slate-300 hover:bg-slate-200";
+        viIcon.className = "fa-regular fa-circle";
+      }
+
+      if (showEnglish && showVietnamese) {
+        modeLabel.textContent = "Mode: Both EN + VI";
+      } else if (showEnglish) {
+        modeLabel.textContent = "Mode: English Only";
+      } else if (showVietnamese) {
+        modeLabel.textContent = "Mode: Tiếng Việt Only";
+      } else {
+        modeLabel.textContent = "Mode: Subtitles Off";
+      }
+    }
+
+    function updateOverlaySubtitle(cue) {
+      const bubble = document.getElementById("overlayBubble");
+      const enEl = document.getElementById("overlayEnText");
+      const viEl = document.getElementById("overlayViText");
+
+      const hasEnText = cue && showEnglish && cue.en && cue.en.trim().length > 0;
+      const hasViText = cue && showVietnamese && cue.vi && cue.vi.trim().length > 0;
+
+      if (!cue || (!hasEnText && !hasViText)) {
+        bubble.classList.add("hidden");
+        enEl.classList.add("hidden");
+        viEl.classList.add("hidden");
+        return;
+      }
+
+      bubble.classList.remove("hidden");
+
+      if (hasEnText) {
+        enEl.textContent = cue.en;
+        enEl.classList.remove("hidden");
+      } else {
+        enEl.textContent = "";
+        enEl.classList.add("hidden");
+      }
+
+      if (hasViText) {
+        viEl.textContent = cue.vi;
+        viEl.classList.remove("hidden");
+      } else {
+        viEl.textContent = "";
+        viEl.classList.add("hidden");
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 6. INTERACTIVE TRANSCRIPT RENDERING & AUTO-SCROLL
+    // -----------------------------------------------------------------------
+    function toggleAutoScroll() {
+      autoScrollEnabled = !autoScrollEnabled;
+      const btn = document.getElementById("autoScrollBtn");
+      const label = document.getElementById("autoScrollLabel");
+      if (autoScrollEnabled) {
+        btn.className =
+          "px-2.5 py-1.5 rounded-xl text-xs font-bold bg-brand-100 text-brand-800 border border-brand-200 hover:bg-brand-200 transition flex items-center gap-1 cursor-pointer";
+        label.textContent = "Auto-Scroll: ON";
+      } else {
+        btn.className =
+          "px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 border border-slate-300 hover:bg-slate-200 transition flex items-center gap-1 cursor-pointer";
+        label.textContent = "Auto-Scroll: OFF";
+      }
+    }
+
+    function renderTranscript() {
+      const listEl = document.getElementById("transcriptList");
+      document.getElementById("cueCountLabel").textContent =
+        `${cues.length} ${cues.length === 1 ? "cue" : "cues"}`;
+
+      if (!cues.length) {
+        listEl.innerHTML = `
+          <div class="text-center py-10 px-4 text-slate-500 text-sm">
+            <i class="fa-solid fa-closed-captioning text-2xl text-slate-300 mb-2 block"></i>
+            No subtitle cues loaded yet. Click <strong>Add / Edit Cues</strong> to paste WebVTT, SRT, or JSON cues.
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = cues
+        .map((cue, idx) => {
+          const isActive = idx === activeCueIndex;
+          const activeClasses = isActive
+            ? "bg-brand-50 border-brand-500 ring-2 ring-brand-500/20 shadow-xs"
+            : "bg-white hover:bg-slate-50 border-slate-200";
+
+          const enBlock =
+            showEnglish && cue.en
+              ? `<p class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(cue.en)}</p>`
+              : "";
+          const viBlock =
+            showVietnamese && cue.vi
+              ? `<p class="text-xs sm:text-[13px] font-semibold text-amber-800 leading-snug ${
+                  showEnglish && cue.en ? "mt-1 pt-1 border-t border-slate-100" : ""
+                }">${escapeHtml(cue.vi)}</p>`
+              : "";
+
+          const hiddenHint =
+            !enBlock && !viBlock
+              ? `<p class="text-xs italic text-slate-400">Subtitle hidden by current EN/VI toggle</p>`
+              : "";
+
+          return `
+            <button
+              type="button"
+              data-cue-index="${idx}"
+              onclick="seekToTimestamp(${cue.start})"
+              class="transcript-cue w-full text-left p-3 rounded-xl border transition cursor-pointer ${activeClasses}"
+            >
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider ${
+                  isActive ? "text-brand-700" : "text-slate-400"
+                }">
+                  #${idx + 1}
+                </span>
+                <span class="font-mono text-[11px] font-bold px-2 py-0.5 rounded-md ${
+                  isActive ? "bg-brand-600 text-white" : "bg-slate-100 text-slate-600"
+                }">
+                  ${formatTimestamp(cue.start)} → ${formatTimestamp(cue.end)}
+                </span>
+              </div>
+              ${enBlock}
+              ${viBlock}
+              ${hiddenHint}
+            </button>
+          `;
+        })
+        .join("");
+    }
+
+    function highlightActiveCueInTranscript(index) {
+      const badge = document.getElementById("activeCueBadge");
+      badge.textContent = index >= 0 ? `Cue #${index + 1}` : "Cue #—";
+
+      document.querySelectorAll(".transcript-cue").forEach((el) => {
+        const elIdx = parseInt(el.getAttribute("data-cue-index"), 10);
+        if (elIdx === index) {
+          el.classList.remove("bg-white", "hover:bg-slate-50", "border-slate-200");
+          el.classList.add("bg-brand-50", "border-brand-500", "ring-2", "ring-brand-500/20", "shadow-xs");
+
+          const timeBadge = el.querySelector(".font-mono");
+          if (timeBadge) {
+            timeBadge.classList.remove("bg-slate-100", "text-slate-600");
+            timeBadge.classList.add("bg-brand-600", "text-white");
+          }
+
+          if (autoScrollEnabled) {
+            el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          }
+        } else {
+          el.classList.remove("bg-brand-50", "border-brand-500", "ring-2", "ring-brand-500/20", "shadow-xs");
+          el.classList.add("bg-white", "hover:bg-slate-50", "border-slate-200");
+
+          const timeBadge = el.querySelector(".font-mono");
+          if (timeBadge) {
+            timeBadge.classList.remove("bg-brand-600", "text-white");
+            timeBadge.classList.add("bg-slate-100", "text-slate-600");
+          }
+        }
+      });
+    }
+
+    // -----------------------------------------------------------------------
+    // 7. SUBTITLE PARSER (WEBVTT / SRT / JSON) & CUE EDITOR MODAL
+    // -----------------------------------------------------------------------
+    function parseTimeToSeconds(rawTime) {
+      if (typeof rawTime === "number" && !Number.isNaN(rawTime)) {
+        return Math.max(0, rawTime);
+      }
+      if (typeof rawTime !== "string") return NaN;
+      const clean = rawTime.trim().replace(",", ".");
+      const parts = clean.split(":");
+      if (parts.length === 2) {
+        const mins = parseFloat(parts[0]);
+        const secs = parseFloat(parts[1]);
+        if (Number.isNaN(mins) || Number.isNaN(secs)) return NaN;
+        return mins * 60 + secs;
+      }
+      if (parts.length === 3) {
+        const hrs = parseFloat(parts[0]);
+        const mins = parseFloat(parts[1]);
+        const secs = parseFloat(parts[2]);
+        if (Number.isNaN(hrs) || Number.isNaN(mins) || Number.isNaN(secs)) return NaN;
+        return hrs * 3600 + mins * 60 + secs;
+      }
+      return NaN;
+    }
+
+    function splitBilingualLines(rawText) {
+      // Support explicit '||' delimiter on a single line OR two lines (line 1 = EN, line 2+ = VI)
+      if (rawText.includes("||")) {
+        const [left, ...rest] = rawText.split("||");
+        return {
+          en: left.trim(),
+          vi: rest.join(" ").trim()
+        };
+      }
+      const lines = rawText
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+
+      if (lines.length === 0) return { en: "", vi: "" };
+      if (lines.length === 1) return { en: lines[0], vi: "" };
+      return {
+        en: lines[0],
+        vi: lines.slice(1).join(" ")
+      };
+    }
+
+    function parseSubtitleCues(content) {
+      const trimmed = content.trim();
+      if (!trimmed) {
+        throw new Error("Subtitle content is empty.");
+      }
+
+      // 1. Try JSON format first
+      if (trimmed.startsWith("[") || trimmed.startsWith("{")) {
+        const parsed = JSON.parse(trimmed);
+        const arr = Array.isArray(parsed) ? parsed : parsed.cues;
+        if (!Array.isArray(arr) || arr.length === 0) {
+          throw new Error("JSON must contain a non-empty array of cue objects.");
+        }
+        return arr.map((item, i) => {
+          const start = parseTimeToSeconds(item.start ?? item.startTime);
+          const end = parseTimeToSeconds(item.end ?? item.endTime);
+          if (Number.isNaN(start) || Number.isNaN(end) || end <= start) {
+            throw new Error(`Invalid start/end timestamps in JSON cue #${i + 1}.`);
+          }
+          return {
+            id: i + 1,
+            start,
+            end,
+            en: String(item.en ?? item.english ?? item.text ?? "").trim(),
+            vi: String(item.vi ?? item.vietnamese ?? "").trim()
+          };
+        });
+      }
+
+      // 2. Parse WebVTT (.vtt) or SubRip (.srt)
+      const normalized = trimmed.replace(/\r\n/g, "\n").replace(/^WEBVTT[^\n]*\n+/, "");
+      const blocks = normalized.split(/\n\s*\n+/);
+      const parsedCues = [];
+
+      for (const block of blocks) {
+        const lines = block
+          .split("\n")
+          .map((l) => l.trimEnd())
+          .filter((l) => l.trim().length > 0);
+        if (lines.length === 0) continue;
+
+        // Find timestamp line (e.g. 00:00:05,000 --> 00:00:10,000 or 00:05.000 --> 00:10.000)
+        let timeLineIdx = lines.findIndex((l) => l.includes("-->"));
+        if (timeLineIdx === -1) continue;
+
+        const timeMatch = lines[timeLineIdx].match(
+          /([0-9:.]+)\s*-->\s*([0-9:.]+)/
+        );
+        if (!timeMatch) {
+          throw new Error(`Malformed timestamp line: "${lines[timeLineIdx]}"`);
+        }
+
+        const start = parseTimeToSeconds(timeMatch[1]);
+        const end = parseTimeToSeconds(timeMatch[2]);
+        if (Number.isNaN(start) || Number.isNaN(end) || end <= start) {
+          throw new Error(`Invalid time range in cue: "${lines[timeLineIdx]}"`);
+        }
+
+        const textBody = lines.slice(timeLineIdx + 1).join("\n");
+        const { en, vi } = splitBilingualLines(textBody);
+        if (!en && !vi) continue;
+
+        parsedCues.push({
+          id: parsedCues.length + 1,
+          start,
+          end,
+          en,
+          vi
+        });
+      }
+
+      if (parsedCues.length === 0) {
+        throw new Error("No valid time-coded cues found. Check timestamp format (e.g. 00:00:05,000 --> 00:00:10,000).");
+      }
+
+      return parsedCues;
+    }
+
+    function cuesToSrtString(cueList) {
+      return cueList
+        .map((c, idx) => {
+          return `${idx + 1}\n${formatSrtTime(c.start)} --> ${formatSrtTime(c.end)}\n${c.en || ""}\n${c.vi || ""}`.trim();
+        })
+        .join("\n\n");
+    }
+
+    function cuesToVttString(cueList) {
+      const body = cueList
+        .map((c) => {
+          return `${formatVttTime(c.start)} --> ${formatVttTime(c.end)}\n${c.en || ""}\n${c.vi || ""}`.trim();
+        })
+        .join("\n\n");
+      return `WEBVTT\n\n${body}`;
+    }
+
+    function insertFormatTemplate(fmt) {
+      const textarea = document.getElementById("cueEditorTextarea");
+      if (fmt === "srt") {
+        textarea.value = cuesToSrtString(cues);
+      } else if (fmt === "vtt") {
+        textarea.value = cuesToVttString(cues);
+      } else if (fmt === "json") {
+        textarea.value = JSON.stringify(
+          cues.map(({ start, end, en, vi }) => ({ start, end, en, vi })),
+          null,
+          2
+        );
+      }
+      document.getElementById("cueEditorError").classList.add("hidden");
+    }
+
+    function handleSubtitleFileUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        document.getElementById("cueEditorTextarea").value = String(e.target.result || "");
+        document.getElementById("cueEditorError").classList.add("hidden");
+      };
+      reader.readAsText(file);
+    }
+
+    function openCueEditorModal() {
+      document.getElementById("cueEditorTextarea").value = cuesToSrtString(cues);
+      document.getElementById("cueEditorError").classList.add("hidden");
+      document.getElementById("cueEditorModal").classList.remove("hidden");
+    }
+
+    function closeCueEditorModal() {
+      document.getElementById("cueEditorModal").classList.add("hidden");
+    }
+
+    function applyEditedCues() {
+      const rawText = document.getElementById("cueEditorTextarea").value;
+      const errBox = document.getElementById("cueEditorError");
+
+      try {
+        const parsed = parseSubtitleCues(rawText);
+        cues = parsed;
+        estimatedDuration = Math.max(estimatedDuration, cues[cues.length - 1].end);
+        activeCueIndex = -1;
+        errBox.classList.add("hidden");
+        closeCueEditorModal();
+        renderTranscript();
+        syncWithCurrentTime();
+        showBanner(`Applied ${cues.length} bilingual subtitle cues to the lesson.`, "success");
+      } catch (err) {
+        errBox.textContent = err.message || "Could not parse subtitle cues.";
+        errBox.classList.remove("hidden");
+      }
+    }
+
+    function resetToDefaultLesson() {
+      cues = DEFAULT_CUES.map((c, idx) => ({ ...c, id: idx + 1 }));
+      document.getElementById("cueEditorTextarea").value = cuesToSrtString(cues);
+      document.getElementById("cueEditorError").classList.add("hidden");
+      renderTranscript();
+      syncWithCurrentTime();
+      showBanner("Restored default sample bilingual cues.", "info");
+    }
+
+    // Close modal on backdrop click or Escape key
+    document.getElementById("cueEditorModal").addEventListener("click", (e) => {
+      if (e.target.id === "cueEditorModal") {
+        closeCueEditorModal();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !document.getElementById("cueEditorModal").classList.contains("hidden")) {
+        closeCueEditorModal();
+      }
+    });
+
+    // -----------------------------------------------------------------------
+    // 8. FORMATTING & UI HELPERS
+    // -----------------------------------------------------------------------
+    function formatTimestamp(sec, includeTenths = false) {
+      const safeSec = Math.max(0, sec || 0);
+      const mins = Math.floor(safeSec / 60);
+      const rem = safeSec % 60;
+      const wholeSecs = Math.floor(rem);
+      const base = `${String(mins).padStart(2, "0")}:${String(wholeSecs).padStart(2, "0")}`;
+      if (!includeTenths) return base;
+      const tenths = Math.floor((rem - wholeSecs) * 10);
+      return `${base}.${tenths}`;
+    }
+
+    function formatSrtTime(sec) {
+      const safe = Math.max(0, sec || 0);
+      const hrs = Math.floor(safe / 3600);
+      const mins = Math.floor((safe % 3600) / 60);
+      const secs = Math.floor(safe % 60);
+      const ms = Math.round((safe - Math.floor(safe)) * 1000);
+      return `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")},${String(ms).padStart(3, "0")}`;
+    }
+
+    function formatVttTime(sec) {
+      return formatSrtTime(sec).replace(",", ".");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showBanner(message, type = "info") {
+      const banner = document.getElementById("statusBanner");
+      const textEl = document.getElementById("statusBannerText");
+      textEl.textContent = message;
+      banner.classList.remove("hidden");
+    }
+
+    function hideBanner() {
+      document.getElementById("statusBanner").classList.add("hidden");
+    }
+
+    // -----------------------------------------------------------------------
+    // 9. INITIALIZATION & YOUTUBE IFRAME API LOADER
+    // -----------------------------------------------------------------------
+    window.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("youtubeUrlInput").value = `https://www.youtube.com/watch?v=${DEFAULT_VIDEO_ID}`;
+      refreshSubtitleToggleButtons();
+      renderTranscript();
+
+      // Inject YouTube IFrame Player API script dynamically
+      const tag = document.createElement("script");
+      tag.src = "https://www.youtube.com/iframe_api";
+      document.head.appendChild(tag);
+    });
+  </script>
+</body>
+</html>
